@@ -101,7 +101,7 @@ For this implementation the *remember.js* file does the work (specifically the *
 The function creates a local storage key that is saved in the *user's browser* with the current zoom level and centre. When the site is loaded the function checks for the local storage key. If the key doesn't exist the site defaults back to the default zoom.
 
 ## Sources and Data 
-### 1. Forest Fires
+### Forest Fires
 - **Source:** Ministère des Ressources naturelles et des Forêts (MRNF), https://www.donneesquebec.ca/recherche/dataset/feux-de-foret
 - **License:** CC BY 4.0.
 ### Administrative Boundaries
