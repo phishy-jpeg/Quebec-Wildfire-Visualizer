@@ -273,8 +273,8 @@ body.map-page .site-header {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.3rem 0.5rem;
-    min-height: 9rem;
-    max-height: 30rem;
+    min-height: 5rem;
+    max-height: 10rem;
     overflow-y: auto;
     margin: 0;
     padding: 0.5rem 0.75rem;

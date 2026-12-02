@@ -87,7 +87,7 @@ map.on('load', () => {
         },
         'paint': {
             'line-color': '#691cc8',
-            'line-width': 0.5
+            'line-width': 0.3
         }
     });
     // Show watershed details unless a fire overlaps the clicked point.
