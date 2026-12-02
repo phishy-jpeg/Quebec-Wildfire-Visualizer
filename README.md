@@ -1,5 +1,5 @@
 # Quebec Forest Fire Visualizer
-The Quebec Wild Fire Visualizer allows users to see all recorded wildfires in the province of Quebec since 1885. Users are able to filter fires by year and view a corresponding graph showing how many fires/hectared burned per year. 
+The Quebec Wild Fire Visualizer allows users to see all recorded wildfires in the province of Quebec since 1885. Users are able to filter fires by year as well as size and view a corresponding graph showing how many fires/hectared burned per year. 
 
 This repository contains the code both for displaying the site (/site), as well as the data processing information (/geoprocessing).
 
@@ -100,13 +100,32 @@ For this implementation the *remember.js* file does the work (specifically the *
 
 The function creates a local storage key that is saved in the *user's browser* with the current zoom level and centre. When the site is loaded the function checks for the local storage key. If the key doesn't exist the site defaults back to the default zoom.
 
+## AI Disclosure 
+**Lane:** Blue, bring your own agent
+**Tool:** Github Copilot in VS Code
+
+**How I used it**
+For my final project I used AI in a very similar way to the previous assignments.
+I used AI alot for writing monotonous code. This includes most of the CSS. I created an initial style I want, so basic colour, a simple layout, and the font I wanted to use. After I decided what I wanted I had the AI copy the style for the rest of the pages.
+I additionally used AI to help me write my main.py file. While the vast majority of that code I did myself, since I wanted it to be as simple as possible there were some points I was getting stuck with syntax errors or logic errors and had AI help me fix those. Below is a detailed chart of what I kept vs. what I rejected. 
+Lastly, I used AI to write some of the javascript. I used it for creating the filter panel since that code would have been difficult to create initially myself. I made sure to read through the code so I understood what is happening, with the code. AI just made the process alot faster. 
+
+| What I kept | What I rejected |
+| ----------- | --------------- | 
+| - Fixes to syntax errors <br> - Style changes that were what I wanted <br> - Javascript code that worked and was what I wanted with nothing exra <br> | - Code that added features I didn't ask for <br> - Style changes that were overly stylish (I wanted a basic site) <br> - Text additions to the page <br> - Javascript code that wasn't fully functional after testing|
+
+**Synthesis**
+While I used AI in the project, I did not blindly keep all changes. I made sure to review all changes before accepting, as well as tested the page after accepting the changes before I kept them. There was lot's of back of forth to make sure it was what I wanted, and not just an AI app. 
+
+
+
 ## Sources and Data 
 ### Forest Fires
 - **Source:** Ministère des Ressources naturelles et des Forêts (MRNF), https://www.donneesquebec.ca/recherche/dataset/feux-de-foret
 - **License:** CC BY 4.0.
-### Administrative Boundaries
-- **Source:** Ministère des Ressources naturelles et des Forêts (MRNF), https://www.donneesquebec.ca/recherche/dataset/decoupages-administratifs
-- **License:** CC BY 4.0.
+### Quebec Provincial Border
+- **Source:** Stastics Canada, https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/index2021-eng.cfm?Year=21
+- **License:** Statistics Canada Open LIcense
 ### Watersheds in Canada
 - **Source:** Esri Canada Education and Research, https://hub.arcgis.com/maps/12b6e33d5a754c92b97ae5d0fed6940a/about
 - **License:** Creative Commons Attribution 2.5 Canada License
