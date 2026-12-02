@@ -1,18 +1,17 @@
+/*
+This file contains the javascript needed to create the map object.
+It creates a map object from maplibre and creates filters. 
+*/
+// Loading maplibre for my basmap 
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.12.0/dist/maplibre-gl.mjs';
 import { initializeYearFilter } from './year-filter.js';
 import { rememberView } from './remember.js';
 
-// TODO: THIS CODE IS A MESS ORGANIZE IT BETTER 
-// TODO: Add new layer for the fire layers, since the current one does not have unique ID's.
-// **********************************************************************************************
-// MAP OBJECT 
-// **********************************************************************************************
-
-// Registering the map with pmtiles protocol
+// Registering PMTiles source protocol so vector tiles can be read
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol("pmtiles", protocol.tile);
 
-// Creating consts for the pmtiles url
+// Creating constants for the all the fire data sources and layers
 const fireUrl = new URL('../data/FEUX_PROV.pmtiles', import.meta.url).href;
 const fireAnciensUrl = new URL('../data/FEUX_ANCIENS_PROV.pmtiles', import.meta.url).href;
 const fireSourceIds = ['feux_prov', 'feux_ancien'];
@@ -20,26 +19,24 @@ const fireLayerIds = ['fires-fill', 'fires-ancien-fill'];
 const watershedLayerIds = ['watersheds-hit-area', 'watersheds'];
 const fireDataStatus = document.getElementById('fire-data-status');
 
-// Creating base map object with maplibre 
+// Creating the map element
 const map = new maplibregl.Map({
     container: "map",
-    zoom: 4, 
-    center: [-70, 53],
-    style: "https://styles.maptoolkit.org/summer.json",
-    // Maptoolkit's terms require its credit to stay fully visible.
-    attributionControl: { compact: false },
+    zoom: 4, // Zoom level 
+    center: [-70, 53], // Start area on the map 
+    style: "https://styles.maptoolkit.org/summer.json", // Basemap style
+    attributionControl: { compact: false }, // Attribution for the map 
 });
 
-// LAB 9: Adding memory to the map 
+// Remembering the users last view using the code in remember.js
 rememberView(map);
 
-// Adding a scale 
-const scale = new maplibregl.ScaleControl({
+const scale = new maplibregl.ScaleControl({ // Scale control for the map from maplibre
   unit: 'metric'       
 });
 map.addControl(scale, 'bottom-left');
 
-// Error for if the data doesnt load (probable due to the size of the data set). Lab 7: usuability
+// Display an error if the wildfire data can't be loaded; transparency for the user
 map.on('error', (event) => {
     if (!fireSourceIds.includes(event.sourceId)) return;
 
@@ -47,6 +44,9 @@ map.on('error', (event) => {
     fireDataStatus.classList.add('fire-data-status-error');
 });
 
+/* 
+Function for getting rid of "Data loading" once the data has loaded
+*/
 function hideFireDataStatusWhenLoaded() {
     const allFireSourcesLoaded = fireSourceIds.every((sourceId) =>
         map.getSource(sourceId) && map.isSourceLoaded(sourceId)
@@ -58,23 +58,24 @@ function hideFireDataStatusWhenLoaded() {
     }
 }
 
-// LOADING MAP LAYERS
+/* 
+Adding layers to the map
+*/
 map.on('load', () => {
-    // Watershed layer 
-    map.addSource('quebec-watersheds', {
+    map.addSource('quebec-watersheds', { // Watershed layer 
         'type': 'geojson',
         'data': 'data/watersheds.geojson', 
     });
     map.addLayer({
         'id': 'watersheds-hit-area',
-        'type': 'fill',
+        'type': 'line',
         'source': 'quebec-watersheds',
         'layout': {
             'visibility': watershedsToggle.checked ? 'visible' : 'none'
         },
         'paint': {
-            'fill-color': '#0050ac',
-            'fill-opacity': 0.01
+            'line-color': '#691cc8',
+            'line-width': 0.7 // Increasing the width of the border if it's clicked 
         }
     });
     map.addLayer({
@@ -89,25 +90,34 @@ map.on('load', () => {
             'line-width': 0.5
         }
     });
+    // Show watershed details unless a fire overlaps the clicked point.
     map.on('click', 'watersheds-hit-area', (e) => {
-        const properties = e.features?.[0]?.properties;
-        if (!properties) return;
+        // Check rendered fire layers at the click location to avoid opening both popups.
+        const visibleFireLayers = fireLayerIds.filter((layerId) => map.getLayer(layerId));
+        if (map.queryRenderedFeatures(e.point, { layers: visibleFireLayers }).length > 0) {
+            return;
+        }
 
+        const properties = e.features?.[0]?.properties;
+
+        // Creating text content to display the info 
         const popupContent = document.createElement('div');
-        popupContent.textContent = "Watershed: " + properties.watershed_name ?? 'Watershed name unavailable';
+        popupContent.textContent = "Watershed: " + properties.WSCSDA_EN ?? 'Unavailable';
 
         new maplibregl.Popup()
             .setLngLat(e.lngLat)
             .setDOMContent(popupContent)
             .addTo(map);
     });
+    // Indicate that watershed polygons can be clicked
     map.on('mouseenter', 'watersheds-hit-area', () => {
         map.getCanvas().style.cursor = 'pointer';
     });
+    // Normal curser after the mouse leaves the watershed polygon
     map.on('mouseleave', 'watersheds-hit-area', () => {
         map.getCanvas().style.cursor = '';
     });
-    // Border layer
+    // Adding quebec border polygon and layer to the map 
     map.addSource('quebec-border', {
         'type': 'geojson',
         'data': 'data/quebec_polygon.geojson', 
@@ -124,10 +134,10 @@ map.on('load', () => {
             'line-width': 0.8
         }
     });
-    // fires layer
+    // Adding the fire data to the map 
     map.addSource('feux_prov', {
         type: 'vector',
-        url:  `pmtiles://${fireUrl}`,
+        url:  `pmtiles://${fireUrl}`, // pmtiles syntax
     });
     map.addLayer({
         id: 'fires-fill',
@@ -140,12 +150,12 @@ map.on('load', () => {
                 'case',
                 ['boolean', ['feature-state', 'clicked'], false],
                 0.8,
-                0.4
+                0.5
             ],
             'fill-outline-color': '#4f0000'
         }
     });
-    // Adding ancien fire layers
+    // Loading the historic wildfire dataset
     map.addSource('feux_ancien', {
         type: 'vector',
         url:  `pmtiles://${fireAnciensUrl}`, 
@@ -161,35 +171,36 @@ map.on('load', () => {
                 'case',
                 ['boolean', ['feature-state', 'clicked'], false],
                 0.8,
-                0.4
+                0.5
             ],
             'fill-outline-color': '#4f0000'
         }
     });
-
-    map.on('idle', hideFireDataStatusWhenLoaded);
+    map.on('idle', hideFireDataStatusWhenLoaded); // Hide the loading message after both fire sources have finished loading
     fireLayersLoaded = true;
+    // MEMORY: Restore the saved year selection 
     updateMapYearFilter(selectedFireYears);
 
-    // Function to highlight the fire when it is clicked: helps with communication of the map.
+    /* 
+    Function to highlight the fire when it is clicked: helps with communication of the map.
+    */
     let selectedFire = null;
     function highlightFire(feature, source, sourceLayer) {
+        // Remove the highlight from the previously selected fire.
         if (selectedFire) {
             map.setFeatureState(selectedFire, { clicked: false });
         }
 
-        if (feature.id === undefined || feature.id === null) {
-            selectedFire = null;
-            console.warn('Cannot highlight this fire because its vector-tile feature has no ID.');
-            return;
-        }
-
+        // Remember the selected tile feature and mark it as highlighted in its layer style.
         selectedFire = { source, sourceLayer, id: feature.id };
         map.setFeatureState(selectedFire, { clicked: true });
     }
 
-    // Show fire details when a fire polygon is clicked.
+    /* 
+    Function to show fire details when a fire polygon is clicked.
+    */
     map.on('click', 'fires-fill', (e) => {
+        // Read the first clicked feature and ignore clicks without feature attributes.
         const feature = e.features?.[0];
         const properties = feature?.properties;
         if (!properties) return;
@@ -217,8 +228,11 @@ map.on('load', () => {
     map.on('mouseleave', 'fires-fill', () => {
         map.getCanvas().style.cursor = '';
     });
-    // Show fire-year details when a pre 1976 fire polygon is clicked.
+    /* 
+    Function to show fire-year details when a historic wildfire polygon is clicked.
+    */
     map.on('click', 'fires-ancien-fill', (e) => {
+        // Read the first historical-fire feature and ignore features without attributes.
         const feature = e.features?.[0];
         const properties = feature?.properties;
         if (!properties) return;
@@ -229,7 +243,7 @@ map.on('load', () => {
         const year = properties.an_origine ?? properties.exercice ?? 'Unknown'; // Year
         const area = properties.superficie ?? 'Unknown'; // Size (ha) 
 
-        // Creating a pop up element with the year and size 
+        // Creating a pop up element with the year and size
         const popupContent = document.createElement('div');
         popupContent.textContent = `Fire year: ${year}\nFire size (ha): ${area}`;
 
@@ -247,10 +261,10 @@ map.on('load', () => {
         map.getCanvas().style.cursor = '';
     });
 });
-// Full screen control
+// Add map controls for fullscreen, zooming, rotation, and navigation.
 map.addControl(new maplibregl.FullscreenControl());
 
-// zoom and rotation controls 
+// Show zoom buttons and compass/rotation controls.
 map.addControl(new maplibregl.NavigationControl({
     visualizePitch: true,
     visualizeRoll: true,
@@ -258,26 +272,61 @@ map.addControl(new maplibregl.NavigationControl({
     showCompass: true,
 }));
 
-// MAP YEAR FILTER 
+// Track the selected years and available years so the map layers can share one filter.
 let selectedFireYears = [];
 let availableFireYears = [];
 let fireLayersLoaded = false;
+// Keep applied size limits separate from the input fields until the user confirms them.
+let selectedMinimumFireSize = null;
+let selectedMaximumFireSize = null;
+// Persist the user's applied size limits across page reloads.
+const selectedFireSizeStorageKey = 'quebec-wildfire-selected-size';
 
+/*
+Function for updating the year filter on the map 
+*/
 function updateMapYearFilter(years, allYears = availableFireYears) {
+    // Store the latest year selection and recompute the combined map filter.
     selectedFireYears = years;
     availableFireYears = allYears;
-    if (!fireLayersLoaded) return;
+    updateMapFilters();
+}
 
-    const filter = years.length === allYears.length
+function updateMapFilters() {
+    // Wait until fire layers exist before trying to change their filters.
+    if (!fireLayersLoaded) return; // Don't continue if the fire layers can't load 
+
+    // An empty selection matches no features; selecting every available year disables the year filter.
+    const yearFilter = selectedFireYears.length === availableFireYears.length
         ? null
-        : years.length === 0
-            ? ['==', 'exercice', '__no_year_selected__']
+        : selectedFireYears.length === 0
+            ? ['==', 1, 0]
             : [
                 'in',
-                'exercice',
-                ...years.map(String)
+                ['to-string', ['get', 'exercice']],
+                ['literal', selectedFireYears.map(String)]
             ];
 
+    // Convert the hectare property to a number; missing values use -1 and fail nonnegative limits.
+    const sizeValue = ['to-number', ['get', 'superficie'], -1];
+    const sizeFilters = [];
+    // Add whichever inclusive size limits the user has applied.
+    if (selectedMinimumFireSize !== null) {
+        sizeFilters.push(['>=', sizeValue, selectedMinimumFireSize]);
+    }
+    if (selectedMaximumFireSize !== null) {
+        sizeFilters.push(['<=', sizeValue, selectedMaximumFireSize]);
+    }
+
+    // Combine active year and size conditions so each must match for a fire to remain visible.
+    const filters = [yearFilter, ...sizeFilters].filter(Boolean);
+    const filter = filters.length === 0
+        ? null
+        : filters.length === 1
+            ? filters[0]
+            : ['all', ...filters];
+
+    // Apply the same combined conditions to both current and historical fire layers.
     fireLayerIds.forEach((layerId) => {
         if (map.getLayer(layerId)) {
             map.setFilter(layerId, filter);
@@ -285,66 +334,155 @@ function updateMapYearFilter(years, allYears = availableFireYears) {
     });
 }
 
-// **********************************************************************************************
-// FILTERS
-// **********************************************************************************************
+// Find the filter controls in the page so handlers can read and update their state.
 const filterToggleButton = document.getElementById('filter-toggle');
 const filterPanel = document.getElementById('filter-panel');
 const yearFilterToggleButton = document.getElementById('year-filter-toggle');
 const yearPanel = document.getElementById('year-panel');
 const sizeFilterToggleButton = document.getElementById('size-filter-toggle');
 const sizePanel = document.getElementById('size-panel');
+const sizeMinInput = document.getElementById('size-filter-input-min');
+const sizeMaxInput = document.getElementById('size-filter-input-max');
+const sizeFilterStatus = document.getElementById('size-filter-status');
+const applySizeFilterButton = document.getElementById('apply-size-filter');
+const clearSizeFilterButton = document.getElementById('clear-size-filter');
 const layersFilterToggleButton = document.getElementById('layers-filter-toggle');
 const layersPanel = document.getElementById('layers-panel');
 const watershedsToggle = document.getElementById('watersheds-toggle');
 const quebecBorderToggle = document.getElementById('quebec-border-toggle');
 const filterHeader = document.getElementById('filter-header-h1');
 
-// Expanding filter section, and toggle animations
+function getSizeLimit(input) {
+    // Treat an empty field as an omitted bound; otherwise convert the value to a number.
+    return input.value === '' ? null : Number(input.value);
+}
+/* 
+Function for saving the selected size filter as a storage key
+*/
+function saveSelectedFireSize() {
+    try {
+        // Using the local browser storage to save the key 
+        localStorage.setItem(selectedFireSizeStorageKey, JSON.stringify({
+            minimum: selectedMinimumFireSize, // Min size
+            maximum: selectedMaximumFireSize, // max size 
+        }));
+    } catch (error) {
+        console.error('Could not save the selected fire-size filter:', error);
+    }
+}
+/*
+MEMORY: Function for restoring the saved size filter and applying it to the map 
+*/
+function restoreSelectedFireSize() {
+    let savedSize;
+    try { 
+        const storedValue = localStorage.getItem(selectedFireSizeStorageKey);
+        if (storedValue === null) return; // If no saved value return and don't continue
+        savedSize = JSON.parse(storedValue);
+    } catch (error) {
+        console.error('Could not read the saved fire-size filter:', error);
+        return;
+    }
+
+    // Ignoring invalid data 
+    const isValidLimit = (value) => value === null ||
+        (typeof value === 'number' && Number.isFinite(value) && value >= 0);
+    if (!savedSize || typeof savedSize !== 'object' ||
+        !isValidLimit(savedSize.minimum) || !isValidLimit(savedSize.maximum) ||
+        (savedSize.minimum !== null && savedSize.maximum !== null &&
+            savedSize.minimum > savedSize.maximum)) {
+        console.warn('Ignoring invalid saved fire-size filter.');
+        return;
+    }
+
+    // Restore the applied bounds and show them in the controls
+    selectedMinimumFireSize = savedSize.minimum;
+    selectedMaximumFireSize = savedSize.maximum;
+    sizeMinInput.value = selectedMinimumFireSize ?? '';
+    sizeMaxInput.value = selectedMaximumFireSize ?? '';
+}
+/* 
+Function for updating the size filter on the map 
+*/
+function updateSizeFilter() {
+    // Clear old validation and status messages before checking the current inputs
+    sizeFilterStatus.textContent = '';
+    sizeMinInput.setCustomValidity('');
+    sizeMaxInput.setCustomValidity('');
+
+    // Validate that an number was entered and not text or a negative number
+    if (!sizeMinInput.validity.valid || !sizeMaxInput.validity.valid) {
+        sizeFilterStatus.textContent = 'Enter valid sizes of 0 hectares or more.';
+        return;
+    }
+
+    // Rejecting the range if the min is bigger than the max 
+    const minimumSize = getSizeLimit(sizeMinInput);
+    const maximumSize = getSizeLimit(sizeMaxInput);
+    if (minimumSize !== null && maximumSize !== null && minimumSize > maximumSize) {
+        sizeMaxInput.setCustomValidity('Maximum size must be at least the minimum size.');
+        sizeFilterStatus.textContent = 'Maximum size must be at least the minimum size.';
+        return;
+    }
+
+    // Save the size bounds the user inputted 
+    selectedMinimumFireSize = minimumSize;
+    selectedMaximumFireSize = maximumSize;
+    saveSelectedFireSize();
+    updateMapFilters();
+    // Displaying what sizes are shown on the map to the user so they know what they are looking at
+    if (minimumSize !== null && maximumSize !== null) {
+        sizeFilterStatus.textContent = `Showing fires from ${minimumSize} to ${maximumSize} ha.`;
+    } else if (minimumSize !== null) {
+        sizeFilterStatus.textContent = `Showing fires at least ${minimumSize} ha.`;
+    } else if (maximumSize !== null) {
+        sizeFilterStatus.textContent = `Showing fires up to ${maximumSize} ha.`;
+    }
+}
+
+//MEMORY: Restore the saved size filter and apply iy to the map 
+restoreSelectedFireSize();
+if (selectedMinimumFireSize !== null || selectedMaximumFireSize !== null) {
+    updateSizeFilter();
+}
+// Applying the size filter when the button is clicked 
+applySizeFilterButton.addEventListener('click', updateSizeFilter);
+// Clearing the size filter when the clear filter button is clicked 
+clearSizeFilterButton.addEventListener('click', () => {
+    sizeMinInput.value = '';
+    sizeMaxInput.value = '';
+    selectedMinimumFireSize = null;
+    selectedMaximumFireSize = null;
+    sizeMinInput.setCustomValidity('');
+    sizeMaxInput.setCustomValidity('');
+    sizeFilterStatus.textContent = '';
+    saveSelectedFireSize();
+    updateMapFilters();
+});
+
+// Show or hide the entire filter panel.
 filterToggleButton.addEventListener('click', () => {
     filterPanel.hidden = !filterPanel.hidden;
     filterHeader.hidden = !filterHeader.hidden;
     filterToggleButton.classList.toggle('change', !filterPanel.hidden);
-    filterToggleButton.setAttribute('aria-expanded', String(!filterPanel.hidden));
-
-    filterToggleButton.classList.toggle('change', !filterHeader.hidden);
-    filterToggleButton.setAttribute('aria-expanded', String(!filterHeader.hidden));
 });
-filterToggleButton.setAttribute('aria-expanded', String(!filterPanel.hidden));
-filterToggleButton.setAttribute('aria-expanded', String(!filterHeader.hidden));
 
-function updateYearFilterToggleState() {
-    yearFilterToggleButton.setAttribute('aria-expanded', String(!yearPanel.hidden));
-}
-
-// Expanding year selection panel
+// Toggle the year filter controls.
 yearFilterToggleButton.addEventListener('click', () => {
     yearPanel.hidden = !yearPanel.hidden;
-    updateYearFilterToggleState();
 });
-updateYearFilterToggleState();
 
-function updateSizeFilterToggleState() {
-    sizeFilterToggleButton.setAttribute('aria-expanded', String(!sizePanel.hidden));
-}
-
-// Expanding size selection panel
+// Toggle the size filter controls.
 sizeFilterToggleButton.addEventListener('click', () => {
     sizePanel.hidden = !sizePanel.hidden;
-    updateSizeFilterToggleState();
 });
-updateSizeFilterToggleState();
 
-function updateLayersFilterToggleState() {
-    layersFilterToggleButton.setAttribute('aria-expanded', String(!layersPanel.hidden));
-}
-
+// Toggle the controls for showing or hiding map overlays.
 layersFilterToggleButton.addEventListener('click', () => {
     layersPanel.hidden = !layersPanel.hidden;
-    updateLayersFilterToggleState();
 });
-updateLayersFilterToggleState();
 
+// Show or hide both watershed layers when the watershed checkbox changes.
 watershedsToggle.addEventListener('change', () => {
     watershedLayerIds.forEach((layerId) => {
         if (map.getLayer(layerId)) {
@@ -352,15 +490,12 @@ watershedsToggle.addEventListener('change', () => {
         }
     });
 });
+// Show or hide the Quebec outline when its checkbox changes.
 quebecBorderToggle.addEventListener('change', () => {
     if (map.getLayer('quebec-border')) {
-        map.setLayoutProperty(
-            'quebec-border',
-            'visibility',
-            quebecBorderToggle.checked ? 'visible' : 'none'
-        );
+        map.setLayoutProperty( 'quebec-border', 'visibility', quebecBorderToggle.checked ? 'visible' : 'none');
     }
 });
 
-
+// Load available years, restore the saved year selection, and notify this module whenever it changes.
 await initializeYearFilter(updateMapYearFilter);

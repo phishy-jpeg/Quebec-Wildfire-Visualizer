@@ -24,7 +24,6 @@
             <a href="map.html">Map</a>
             <a href="graphs.html">Graphs</a>
             <a href="data.html">Data</a>
-            <a href="about.html">About</a>
         </nav>
     </header>
 
@@ -37,19 +36,19 @@
                     <aside class="fire-count-box">
                         <span class="fire-count-title">Total fires</span>
                         <output id="fire-count-value">113,032</output>
-                        <span class="fire-count-footer">Across selected years</span>
+                        <span class="fire-count-footer">Across selected years and sizes</span>
                     </aside>
                     <aside class="hectares-count-box">
                         <span class="fire-count-title">Total hectares burned</span>
                         <output id="hectares-count-value">30,407,601.3</output>
-                        <span class="fire-count-footer">Across selected years</span>
+                        <span class="fire-count-footer">Across selected years and sizes</span>
                     </aside>
                 </div>
                 <!---------------- FILTERS SECTION ------------------->
                 <div id="map-filters" class="map-filter">
                     <div id="toggle-header" class="toggler-header">
-                        <h1 id="filter-header-h1" class="filter-header-h1" aria-controls="filter-panel" aria-expanded="false" hidden> Filters</h1>
-                        <button id="filter-toggle" class="filter-toggle" type="button" aria-label="Toggle filters" aria-expanded="false" aria-controls="filter-panel">
+                        <h1 id="filter-header-h1" class="filter-header-h1" aria-controls="filter-panel" hidden> Filters</h1>
+                        <button id="filter-toggle" class="filter-toggle" type="button" aria-label="Toggle filters" aria-controls="filter-panel">
                             <div class="bar1"></div>
                             <div class="bar2"></div>
                             <div class="bar3"></div>
@@ -57,10 +56,10 @@
                     </div>
                     <div id="filter-panel" class="filter-panel" hidden>
                         <div id="year-filter-section" class="filter-section">
-                            <button id="year-filter-toggle" class="panel-item" type="button" aria-expanded="false" aria-controls="year-panel">
+                            <button id="year-filter-toggle" class="panel-item" type="button" aria-controls="year-panel">
                                 <span>Filter by year ⬇</span>
                             </button>
-                            <div id="year-panel" class="filter-panel-item" aria-controls="filter-panel" aria-expanded="false"  hidden>
+                            <div id="year-panel" class="filter-panel-item" aria-controls="filter-panel" hidden>
                                 <div class="year-range-filter">
                                     <label for="year-filter-input-from">View years from</label>
                                     <input type="number" id="year-filter-input-from" class="year-filter-input" placeholder="From year"/>
@@ -78,15 +77,23 @@
                             </div>
                         </div>
                         <div class="size-filter-section">
-                            <button id="size-filter-toggle" class="panel-item" type="button" aria-expanded="false" aria-controls="size-panel">
+                            <button id="size-filter-toggle" class="panel-item" type="button" aria-controls="size-panel">
                                 <span>Filter by size ⬇</span>
                             </button>
                             <div id="size-panel" class="size-panel" hidden>
-                                <p class="map-hint">Size filters will be available here.</p>
+                                <div class="size-range-filter">
+                                    <label for="size-filter-input-min">Minimum size (ha)</label>
+                                    <input type="number" id="size-filter-input-min" min="0" step="any" placeholder="No minimum"/>
+                                    <label for="size-filter-input-max">Maximum size (ha)</label>
+                                    <input type="number" id="size-filter-input-max" min="0" step="any" placeholder="No maximum"/>
+                                    <p id="size-filter-status" role="status" aria-live="polite"></p>
+                                    <button id="apply-size-filter" class="button-secondary" type="button">Select size</button>
+                                    <button id="clear-size-filter" class="button-secondary" type="button">Clear size limits</button>
+                                </div>
                             </div>
                         </div>
                         <div class="layers-filter-section">
-                            <button id="layers-filter-toggle" class="panel-item" type="button" aria-expanded="false" aria-controls="layers-panel">
+                            <button id="layers-filter-toggle" class="panel-item" type="button" aria-controls="layers-panel">
                                 <span>Layers ⬇</span>
                             </button>
                             <div id="layers-panel" class="layers-panel" hidden>

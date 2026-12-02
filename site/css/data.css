@@ -55,6 +55,9 @@
     box-shadow: 0 8px 28px rgb(20 39 86 / 8%);
     padding: 0 0 1rem;
 }
+.eyebrow {
+    color: #4c4c4c;
+}
 .intro {
     margin: 0 0 1.5rem;
     padding: 1.5rem 1.5rem 0;

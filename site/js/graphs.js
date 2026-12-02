@@ -1,4 +1,8 @@
-// Import so that the map and chart pages will work together 
+/*
+This file contains the code to display the graph page. 
+The yearly_count.geojson is used to create an dynamic graph showing the annual fires and hecatares burned, in the users inputed years.
+This file uses the initilizeYearFilter function from year-filter.js
+*/
 import { initializeYearFilter } from './year-filter.js';
 
 let fireChart;
@@ -23,6 +27,7 @@ fireChart = new Chart(document.getElementById('fire-graph'), {
         datasets: [
             {
                 label: 'Recorded fires',
+                // Using fireCountsByYear() 
                 data: selectedYears.map((year) => yearFilter.fireCountsByYear[year] ?? 0),
                 backgroundColor: '#1f2d5a',
                 borderColor: '#142756',
@@ -58,12 +63,14 @@ fireChart = new Chart(document.getElementById('fire-graph'), {
             }
         },
         scales: {
+            // X scale for years 
             x: {
                 title: {
                     display: true,
                     text: 'Year'
                 }
             },
+            // First y scale for number of fires on the left hand side 
             y: {
                 beginAtZero: true,
                 position: 'left',
@@ -72,7 +79,8 @@ fireChart = new Chart(document.getElementById('fire-graph'), {
                     text: 'Number of fires'
                 }
             },
-            y1: { // Second y scale script>addMemory(map);</script>
+            // Second y scale for amount of hectares burned on the right hand side 
+            y1: { 
                 beginAtZero: true,
                 position: 'right',
                 grid: {

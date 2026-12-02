@@ -155,6 +155,9 @@ body.map-page .site-header {
   flex-direction: column;
   gap: 0.65rem;
   width: min(20rem, calc(100vw - 3rem));
+  max-height: calc(100% - 4.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin-top: 0.5rem;
   padding: 0.85rem;
   border: 1px solid var(--border);
@@ -181,8 +184,6 @@ body.map-page .site-header {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
     gap: 0.65rem;
-    overflow: scroll;
-    height: 400px;
 }
 
 .filter-panel-item[hidden] {
@@ -229,12 +230,36 @@ body.map-page .site-header {
     padding: 0.4rem;
 }
 
+.size-panel {
+    padding: 0.6rem;
+}
+
+.size-panel[hidden] {
+    display: none;
+}
+
+.size-range-filter {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+}
+
+.size-range-filter input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.4rem;
+}
+
 .year-selection-count,
 #years-shown,
 #year-filter-status,
 #year-options,
 .fire-statistics,
-.year-range-filter {
+.year-range-filter,
+#size-filter-status,
+#apply-size-filter,
+#clear-size-filter {
     grid-column: 1 / -1;
 }
 
@@ -272,7 +297,9 @@ body.map-page .site-header {
 #add-year-range,
 #new-year-selection,
 #clear-year-selection,
-#clear-year-filter {
+#clear-year-filter,
+#apply-size-filter,
+#clear-size-filter {
     width: 100%;
     min-height: 2rem;
     padding: 0.4rem 0.6rem;
@@ -286,13 +313,15 @@ body.map-page .site-header {
     box-shadow:0 2px 5px rgb(20 39 86 / 18%);
 }
 #new-year-selection,
-#clear-year-selection{
+#clear-year-selection {
     display: flex;
 }
 #add-year-range:hover,
 #new-year-selection:hover,
 #clear-year-selection:hover,
-#clear-year-filter:hover {
+#clear-year-filter:hover,
+#apply-size-filter:hover,
+#clear-size-filter:hover {
     background: var(--accent-light);
 }
 
@@ -305,6 +334,17 @@ body.map-page .site-header {
 }
 
 #year-filter-status:empty {
+    display: none;
+}
+
+#size-filter-status {
+    min-height: 1.2em;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+#size-filter-status:empty {
     display: none;
 }
 

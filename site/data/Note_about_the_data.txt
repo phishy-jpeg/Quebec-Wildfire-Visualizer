@@ -1,0 +1,10 @@
+Hi professor, 
+
+My submitted .zip file does not include any of the fire data as well as the original provincial boundaries. All the files were much to large to submit to moodle even when compressed.
+
+The fire .pmtiles are pushed to github. The original .gpkg files are not on github because they are too large. Even with github large file storage, I only get so much with the free subscription so I was not able to upload them. 
+
+Just wanted to let you know why they were not included in the .zip file.
+
+Thank you,
+Neve 

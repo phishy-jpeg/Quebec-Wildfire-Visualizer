@@ -1,3 +1,7 @@
+/*
+This file contains the function needed to filter the fire data by year. It is used both in the grahs page and in the map page. 
+*/
+
 const selectedYearsStorageKey = 'quebec-wildfire-selected-years';
 
 export async function initializeYearFilter(onChange) {
@@ -215,10 +219,11 @@ export async function initializeYearFilter(onChange) {
     });
 
     render('', false);
+    // The function will return the needed variables 
     return {
-        availableYears,
-        fireCountsByYear,
-        hectaresCountByYear,
-        setSelectedYears
+        availableYears, // Years list 
+        fireCountsByYear, // Total fire by years count list 
+        hectaresCountByYear, // Hectares burned counts by year list 
+        setSelectedYears // set selected years method
     };
 }

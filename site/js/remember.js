@@ -1,6 +1,12 @@
+/*
+This file is for implementing rememeber view into the map. It contains the necessary code for the map to remember the centre and zoom the user last used. 
+I had to change the code from the original source to work with MapLibre GL JS.
+The file is used in the map page.
+*/
+
 function storageKey(kind) {
   // Each page folder gets its own key, so two projects on one github.io site do not share memory.
-  return "geog464-" + kind + ":" + location.pathname.replace(/[^/]*$/, "");
+  return kind + ":" + location.pathname.replace(/[^/]*$/, "");
 }
 
 function load(key, fallback) {
@@ -39,10 +45,11 @@ export function rememberView(map) {
 
             const b = document.createElement("button");
 
-            b.className = "geog464-reset";
+            b.className = "reset";
             b.type = "button";
             b.textContent = "Reset view";
 
+            // Stlying the text 
             b.style.cssText = `
                 background: #fff;
                 border: 2px solid rgba(0,0,0,.25);
