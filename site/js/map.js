@@ -18,6 +18,9 @@ const fireSourceIds = ['feux_prov', 'feux_ancien'];
 const fireLayerIds = ['fires-fill', 'fires-ancien-fill'];
 const watershedLayerIds = ['watersheds-hit-area', 'watersheds'];
 const fireDataStatus = document.getElementById('fire-data-status');
+const downloadFireStatus = document.getElementById('download-fire-status');
+const downloadOpenFireButton = document.getElementById('download-open-fire');
+const downloadVisibleFiresButton = document.getElementById('download-visible-fires');
 
 // Creating the map element
 const map = new maplibregl.Map({
@@ -54,6 +57,7 @@ function hideFireDataStatusWhenLoaded() {
 
     if (allFireSourcesLoaded) {
         fireDataStatus.hidden = true;
+        downloadVisibleFiresButton.disabled = false;
         map.off('idle', hideFireDataStatusWhenLoaded);
     }
 }
@@ -68,14 +72,14 @@ map.on('load', () => {
     });
     map.addLayer({
         'id': 'watersheds-hit-area',
-        'type': 'line',
+        'type': 'fill',
         'source': 'quebec-watersheds',
         'layout': {
             'visibility': watershedsToggle.checked ? 'visible' : 'none'
         },
         'paint': {
-            'line-color': '#691cc8',
-            'line-width': 0.7 // Increasing the width of the border if it's clicked 
+            'fill-color': '#691cc8',
+            'fill-opacity': 0.01
         }
     });
     map.addLayer({
@@ -92,17 +96,18 @@ map.on('load', () => {
     });
     // Show watershed details unless a fire overlaps the clicked point.
     map.on('click', 'watersheds-hit-area', (e) => {
-        // Check rendered fire layers at the click location to avoid opening both popups.
+        // Check fire layers at the click location to avoid opening both popups
         const visibleFireLayers = fireLayerIds.filter((layerId) => map.getLayer(layerId));
         if (map.queryRenderedFeatures(e.point, { layers: visibleFireLayers }).length > 0) {
-            return;
+            return; // Return early if a fire is clicked so the watershed popup doesn't open
         }
 
         const properties = e.features?.[0]?.properties;
+        const watershedName = properties?.WSCSDA_EN ?? 'Unavailable';
 
         // Creating text content to display the info 
         const popupContent = document.createElement('div');
-        popupContent.textContent = "Watershed: " + properties.WSCSDA_EN ?? 'Unavailable';
+        popupContent.textContent = `Watershed: ${watershedName}`;
 
         new maplibregl.Popup()
             .setLngLat(e.lngLat)
@@ -117,8 +122,7 @@ map.on('load', () => {
     map.on('mouseleave', 'watersheds-hit-area', () => {
         map.getCanvas().style.cursor = '';
     });
-    // Adding quebec border polygon and layer to the map 
-    map.addSource('quebec-border', {
+    map.addSource('quebec-border', {// Adding quebec border polygon and layer to the map 
         'type': 'geojson',
         'data': 'data/quebec_polygon.geojson', 
     });
@@ -134,8 +138,7 @@ map.on('load', () => {
             'line-width': 0.8
         }
     });
-    // Adding the fire data to the map 
-    map.addSource('feux_prov', {
+    map.addSource('feux_prov', { // Adding the fire data to the map 
         type: 'vector',
         url:  `pmtiles://${fireUrl}`, // pmtiles syntax
     });
@@ -146,17 +149,21 @@ map.on('load', () => {
         'source-layer': 'FEUX_PROV',
         paint: { // So the fire opacity changes when clicked and it is clear the fire border
             'fill-color': '#ff0000',
-            'fill-opacity': [
+            'fill-opacity': [ // Boolean so dif opacity when clicked
                 'case',
                 ['boolean', ['feature-state', 'clicked'], false],
                 0.8,
                 0.5
-            ],
-            'fill-outline-color': '#4f0000'
+            ], // Boolean so dif outline when clicked 
+            'fill-outline-color': [
+                'case',
+                ['boolean', ['feature-state', 'clicked'], false],
+                '#ffe600',
+                '#4f0000'
+            ]
         }
     });
-    // Loading the historic wildfire dataset
-    map.addSource('feux_ancien', {
+    map.addSource('feux_ancien', { // Loading the historic wildfire dataset
         type: 'vector',
         url:  `pmtiles://${fireAnciensUrl}`, 
     });
@@ -168,12 +175,17 @@ map.on('load', () => {
         paint: { // So that the opacity changes when clicked and its clear the fire border
             'fill-color': '#ff0000',
             'fill-opacity': [
-                'case',
+                'case', // Boolean so dif opacity when clicked
                 ['boolean', ['feature-state', 'clicked'], false],
                 0.8,
                 0.5
             ],
-            'fill-outline-color': '#4f0000'
+            'fill-outline-color': [
+                'case', // Boolean so dif outline when clicked
+                ['boolean', ['feature-state', 'clicked'], false],
+                '#ffe600',
+                '#4f0000'
+            ]
         }
     });
     map.on('idle', hideFireDataStatusWhenLoaded); // Hide the loading message after both fire sources have finished loading
@@ -181,84 +193,151 @@ map.on('load', () => {
     // MEMORY: Restore the saved year selection 
     updateMapYearFilter(selectedFireYears);
 
-    /* 
-    Function to highlight the fire when it is clicked: helps with communication of the map.
-    */
-    let selectedFire = null;
-    function highlightFire(feature, source, sourceLayer) {
-        // Remove the highlight from the previously selected fire.
-        if (selectedFire) {
-            map.setFeatureState(selectedFire, { clicked: false });
-        }
+    let openFire = null;
+    let firePopup = null;
 
-        // Remember the selected tile feature and mark it as highlighted in its layer style.
-        selectedFire = { source, sourceLayer, id: feature.id };
-        map.setFeatureState(selectedFire, { clicked: true });
+    /* 
+    Open fire controls are disables until a fire is clicked and the popup is opened.
+    This function updates the controls when a fire is clicked or the popup is closed.
+    */
+    function updateOpenFireControls() {
+        downloadOpenFireButton.disabled = openFire === null;
+        if (openFire) {
+            downloadFireStatus.textContent = 'The open wildfire is ready to download.';
+        } else {
+            downloadFireStatus.textContent = 'Open a wildfire info popup to download that fire.';
+        }
     }
 
     /* 
-    Function to show fire details when a fire polygon is clicked.
+    Function that controls how the fire data is downloaded as a geojson file. 
+    It takes the features and filename prefix as arguments.
     */
-    map.on('click', 'fires-fill', (e) => {
-        // Read the first clicked feature and ignore clicks without feature attributes.
+    function downloadFiresAsGeoJSON(features, filenamePrefix) {
+        const geojson = {
+            type: 'FeatureCollection',
+            features,
+        };
+        const blob = new Blob([JSON.stringify(geojson, null, 2)], {
+            type: 'application/geo+json',
+        });
+        const url = URL.createObjectURL(blob);
+        const downloadLink = document.createElement('a');
+        downloadLink.href = url;
+        downloadLink.download = `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.geojson`;
+        downloadLink.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
+
+    /*
+    Helper function to show the popup with the fire info
+    */
+    function showFireInfo(feature, source, sourceLayer, lngLat, details) {
+        if (firePopup) {
+            firePopup.remove(); // Removing the current popup if it exists so only one popup is open at a time
+        }
+
+        const target = { source, sourceLayer, id: feature.id };
+        if (feature.id !== undefined) {
+            map.setFeatureState(target, { clicked: true });
+        }
+        openFire = {
+            target,
+            id: feature.id,
+            feature: {
+                type: 'Feature',
+                geometry: feature.geometry,
+                properties: { ...feature.properties },
+            },
+        };
+
+        const popupContent = document.createElement('div'); // Creating pop up element
+        popupContent.textContent = details;
+        const popup = new maplibregl.Popup()
+            .setLngLat(lngLat)
+            .setDOMContent(popupContent);
+        firePopup = popup;
+        popup.on('close', () => { // Closing the popup when the user clicks the close button on the popup
+            if (firePopup !== popup) return;
+            if (openFire?.id !== undefined) {
+                map.setFeatureState(openFire.target, { clicked: false });
+            }
+            firePopup = null;
+            openFire = null;
+            updateOpenFireControls();
+        });
+        popup.addTo(map);
+        updateOpenFireControls();
+    }
+    /*
+    Function for handling the click event on a fire feature. It retrieves the year and area of the fire and shows the fire info in a popup.
+    */
+    function handleFireClick(e, source, sourceLayer, getYear) {
         const feature = e.features?.[0];
         const properties = feature?.properties;
         if (!properties) return;
 
-        highlightFire(feature, 'feux_prov', 'FEUX_PROV');
-
-        // Showing fire size and year in the pop up
-        const year = properties.exercice ?? 'Unknown'; // Year
-        const area = properties.superficie ?? 'Unknown'; // Size (ha) 
-
-        // Creating a pop up element with the year and size 
-        const popupContent = document.createElement('div');
-        popupContent.textContent = `Fire year: ${year}\nFire size (ha): ${area}`;
-
-        new maplibregl.Popup()
-            .setLngLat(e.lngLat)
-            .setDOMContent(popupContent)
-            .addTo(map);
+        const year = getYear(properties) ?? 'Unknown'; 
+        const area = properties.superficie ?? 'Unknown';
+        showFireInfo(feature, source, sourceLayer, e.lngLat, `Fire year: ${year}\nFire size (ha): ${area}`);
+    }
+    // If a fire is open, download it as a GeoJSON file when the download button is clicked.
+    downloadOpenFireButton.addEventListener('click', () => {
+        if (!openFire) return; // If no open fire return
+        downloadFiresAsGeoJSON([openFire.feature], 'wildfire');
     });
 
-    map.on('mouseenter', 'fires-fill', () => {
-        map.getCanvas().style.cursor = 'pointer';
+    // Retrieves all the visible vector tiles and downloads them as a GeoJSON file when the download button is clicked.
+    // Visible fires means the vector tiles that are currently visible on the map, which includes theyre zoom level. 
+    downloadVisibleFiresButton.addEventListener('click', () => {
+        // Retrieving visible fires (only visible to minimize the download size)
+        const visibleLayers = fireLayerIds.filter((layerId) =>
+            map.getLayer(layerId) && map.getLayoutProperty(layerId, 'visibility') !== 'none'
+        );
+        // If not fires are visible print message saying so, and return 
+        if (visibleLayers.length === 0) {
+            downloadFireStatus.textContent = 'No wildfire layers are visible on the map.';
+            return;
+        }
+        const renderedFeatures = map.queryRenderedFeatures(undefined, { layers: visibleLayers });
+        const visibleFires = new Map();
+
+        // Adding the info for each fire onto a new map 
+        for (const feature of renderedFeatures) {
+            const key = `${feature.source}:${feature.sourceLayer}:${feature.id ?? JSON.stringify([feature.geometry, feature.properties])}`;
+            if (visibleFires.has(key)) continue;
+            visibleFires.set(key, {
+                type: 'Feature',
+                geometry: feature.geometry,
+                properties: { ...feature.properties },
+            });
+        }
+        // If the resulting visible fires map is empty print message saying so and return 
+        if (visibleFires.size === 0) {
+            downloadFireStatus.textContent = 'No filtered wildfires are visible in the current map view.';
+            return;
+        }
+
+        // Using the downloadFiresAsGeoJSON function to download the visible fires as a GeoJSON file
+        downloadFireStatus.textContent = `Downloading ${visibleFires.size} filtered wildfires visible in the current map view.`;
+        downloadFiresAsGeoJSON([...visibleFires.values()], 'visible-filtered-wildfires');
     });
-
-    map.on('mouseleave', 'fires-fill', () => {
-        map.getCanvas().style.cursor = '';
-    });
-    /* 
-    Function to show fire-year details when a historic wildfire polygon is clicked.
-    */
-    map.on('click', 'fires-ancien-fill', (e) => {
-        // Read the first historical-fire feature and ignore features without attributes.
-        const feature = e.features?.[0];
-        const properties = feature?.properties;
-        if (!properties) return;
-
-        highlightFire(feature, 'feux_ancien', 'FEUX_ANCIENS_PROV');
-
-        // Showing fire size and year in the pop up
-        const year = properties.an_origine ?? properties.exercice ?? 'Unknown'; // Year
-        const area = properties.superficie ?? 'Unknown'; // Size (ha) 
-
-        // Creating a pop up element with the year and size
-        const popupContent = document.createElement('div');
-        popupContent.textContent = `Fire year: ${year}\nFire size (ha): ${area}`;
-
-        new maplibregl.Popup()
-            .setLngLat(e.lngLat)
-            .setDOMContent(popupContent)
-            .addTo(map);
-    });
-
-    map.on('mouseenter', 'fires-ancien-fill', () => {
-        map.getCanvas().style.cursor = 'pointer';
-    });
-
-    map.on('mouseleave', 'fires-ancien-fill', () => {
-        map.getCanvas().style.cursor = '';
+    // Using the handlefireClick function on the map for fires after 1976
+    map.on('click', 'fires-fill', (e) =>
+        handleFireClick(e, 'feux_prov', 'FEUX_PROV', (properties) => properties.exercice)
+    ); // Using the handlefireClick function on the map for fires before 1976
+    map.on('click', 'fires-ancien-fill', (e) =>
+        handleFireClick(e, 'feux_ancien', 'FEUX_ANCIENS_PROV',
+            (properties) => properties.an_origine ?? properties.exercice)
+    );
+    // Turning the mouse into a pointer if it is over top a fire to show that it is clickable to the user 
+    fireLayerIds.forEach((layerId) => {
+        map.on('mouseenter', layerId, () => {
+            map.getCanvas().style.cursor = 'pointer';
+        });
+        map.on('mouseleave', layerId, () => {
+            map.getCanvas().style.cursor = '';
+        });
     });
 });
 // Add map controls for fullscreen, zooming, rotation, and navigation.
