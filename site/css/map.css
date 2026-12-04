@@ -4,7 +4,6 @@
     --accent-light: #e9edf8;
     --text: #1b1f2a;
     --muted: #5b6477;
-    --surface: #ffffff;
     --background: #f4f6fa;
     --border: #dce1eb;
     font-family: "Segoe UI", sans-serif;
@@ -44,7 +43,6 @@ body.map-page {
     justify-content: space-between;
     gap: 1rem;
     padding: 0.85rem max(1.25rem, calc((100vw - 1180px) / 2));
-    font-family: "Segoe UI", sans-serif;
     color: #202633;
     background: #fff;
     border-bottom: 1px solid #e1e4e9;
@@ -93,14 +91,12 @@ body.map-page main {
 }
 
 body.map-page .site-header {
-    position: sticky;
     flex-shrink: 0;
 }
-
-/* Filter button design */
 .map-filter {
     position: absolute;
     top: 1rem;
+    bottom: 1rem;
     left: 1rem;
     z-index: 4;
 }
@@ -115,7 +111,6 @@ body.map-page .site-header {
 .filter-header-h1 {
     align-self: center;
     padding-left: 0.75rem;
-    color: var(--text);
 }
 
 .filter-toggle {
@@ -155,17 +150,12 @@ body.map-page .site-header {
   flex-direction: column;
   gap: 0.65rem;
   width: min(20rem, calc(100vw - 3rem));
-  max-height: calc(100% - 4.5rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   margin-top: 0.5rem;
   padding: 0.85rem;
   border: 1px solid var(--border);
   border-radius: 0.6rem;
   background: rgb(255 255 255 / 95%);
   box-shadow: 0 8px 24px rgb(20 39 86 / 18%);
-  opacity: 1;
-  transform: translateY(0);
   transition: opacity 350ms ease, transform 350ms ease, display 350ms allow-discrete;
 }
 
@@ -173,6 +163,16 @@ body.map-page .site-header {
     display: none;
     opacity: 0;
     transform: translateY(-0.5rem);
+}
+
+#filter-panel {
+    max-height: min(65dvh, calc(100dvh - 10rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#filter-panel > * {
+    flex: 0 0 auto;
 }
 
 .filter-section {
@@ -194,10 +194,6 @@ body.map-page .site-header {
     padding: 0.6rem 0.75rem;
 }
 
-.layers-panel[hidden] {
-    display: none;
-}
-
 .layer-option {
     display: flex;
     align-items: center;
@@ -216,28 +212,7 @@ body.map-page .site-header {
     background-color: #000000;
 }
 
-.year-range-filter {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0.4rem 0.6rem;
-    padding: 0.6rem;
-}
-
-.year-filter-input {
-    width: 100%;
-    min-width: 0;
-    padding: 0.4rem;
-}
-
-.size-panel {
-    padding: 0.6rem;
-}
-
-.size-panel[hidden] {
-    display: none;
-}
-
+.year-range-filter,
 .size-range-filter {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -245,10 +220,19 @@ body.map-page .site-header {
     gap: 0.4rem 0.6rem;
 }
 
+.year-range-filter {
+    padding: 0.6rem;
+}
+
+.year-filter-input,
 .size-range-filter input {
     width: 100%;
     min-width: 0;
     padding: 0.4rem;
+}
+
+.size-panel {
+    padding: 0.6rem;
 }
 
 .year-selection-count,
@@ -312,10 +296,6 @@ body.map-page .site-header {
     display: flex;
     box-shadow:0 2px 5px rgb(20 39 86 / 18%);
 }
-#new-year-selection,
-#clear-year-selection {
-    display: flex;
-}
 #add-year-range:hover,
 #new-year-selection:hover,
 #clear-year-selection:hover,
@@ -325,18 +305,7 @@ body.map-page .site-header {
     background: var(--accent-light);
 }
 
-#year-filter-status {
-    min-height: 1.2em;
-    margin: 0;
-    padding: 0 0.75rem;
-    color: var(--muted);
-    font-size: 0.85rem;
-}
-
-#year-filter-status:empty {
-    display: none;
-}
-
+#year-filter-status,
 #size-filter-status {
     min-height: 1.2em;
     margin: 0;
@@ -344,6 +313,11 @@ body.map-page .site-header {
     font-size: 0.85rem;
 }
 
+#year-filter-status {
+    padding: 0 0.75rem;
+}
+
+#year-filter-status:empty,
 #size-filter-status:empty {
     display: none;
 }
@@ -371,6 +345,60 @@ body.map-page .site-header {
     pointer-events: none;
 }
 
+.download-panel {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.6rem;
+}
+
+.panel-item,
+.download-panel button {
+    min-height: 2rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    color: var(--text);
+    background: white;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.panel-item {
+    display: block;
+    width: 100%;
+}
+
+.panel-item:hover,
+.panel-item:focus-visible,
+.download-panel button:hover:not(:disabled),
+.download-panel button:focus-visible {
+    background: var(--accent-light);
+}
+
+.download-filter-section > summary {
+    list-style: none;
+}
+
+.download-filter-section > summary::marker {
+    content: "";
+}
+
+.download-filter-section > summary::-webkit-details-marker {
+    display: none;
+}
+
+.download-panel p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.download-panel button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
 .fire-count-box,
 .hectares-count-box {
     display: grid;
@@ -380,21 +408,16 @@ body.map-page .site-header {
     gap: 0.15rem 0.75rem;
     background: rgb(246, 250, 255);
     border-radius: 3px;
-    border-color: #1f2d5a;
     box-shadow: 0 4px 14px rgb(20 39 86 / 18%);
 }
 
 .fire-count-title {
-    color: var(--text);
     font-size: 0.85rem;
-    font-weight: 400;
 }
 
 #fire-count-value,
 #hectares-count-value {
-    color: var(--text);
     font-size: 0.9rem;
-    font-weight: 400;
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
@@ -425,18 +448,8 @@ body.map-page .site-header {
     text-align: center;
 }
 
-.fire-data-status[hidden] {
-    display: none;
-}
-
 .fire-data-status-error {
     color: #8b1e1e;
-}
-
-.map-hint {
-    margin: 0.75rem 0 0;
-    color: var(--muted);
-    font-size: 0.9rem;
 }
 
 .maplibregl-popup-content {
@@ -444,6 +457,35 @@ body.map-page .site-header {
 }
 
 @media (max-width: 640px) {
+    .map-fire-statistics {
+        right: 0.5rem;
+        bottom: 0.5rem;
+        left: 7rem;
+        max-width: none;
+        gap: 0.35rem;
+    }
+
+    .fire-count-box,
+    .hectares-count-box {
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 0.35rem;
+        gap: 0.1rem 0.4rem;
+    }
+
+    .fire-count-title {
+        font-size: 0.75rem;
+    }
+
+    .fire-count-footer {
+        font-size: 0.7rem;
+    }
+
+    #fire-count-value,
+    #hectares-count-value {
+        font-size: 0.8rem;
+    }
+
     .site-header {
         align-items: flex-start;
         flex-direction: column;
