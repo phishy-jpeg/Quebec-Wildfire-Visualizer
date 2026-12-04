@@ -109,6 +109,17 @@
                                 </label>
                             </div>
                         </div>                        
+                        <details class="download-filter-section">
+                            <summary class="panel-item"><span>Download data ⬇</span></summary>
+                            <div id="download-panel" class="download-panel">
+                                <p id="download-fire-status" role="status" aria-live="polite">
+                                    Download the open fire, or filtered fires currently visible on the map.
+                                </p>
+                                <button id="download-open-fire" type="button" disabled>Download open fire (GeoJSON)</button>
+                                <button id="download-visible-fires" type="button" disabled>Download visible filtered fires (GeoJSON)</button>
+                                <p class="download-note">The visible export includes only fires in the current map view. Geometries may be simplified by the display tiles.</p>
+                            </div>
+                        </details>
                     </div>
                 </div>
         </div>
